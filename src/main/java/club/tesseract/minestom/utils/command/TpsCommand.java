@@ -1,5 +1,6 @@
 package club.tesseract.minestom.utils.command;
 
+import net.minestom.server.property.ServerProperties;
 import club.tesseract.minestom.utils.command.condition.ExtraConditions;
 import com.sun.management.GarbageCollectorMXBean;
 import com.sun.management.GcInfo;
@@ -12,7 +13,6 @@ import club.tesseract.minestom.utils.misc.Palette;
 
 import net.kyori.adventure.text.format.TextDecoration;
 import net.minestom.server.MinecraftServer;
-import net.minestom.server.ServerFlag;
 import net.minestom.server.command.builder.Command;
 import net.minestom.server.event.server.ServerTickMonitorEvent;
 import net.minestom.server.instance.InstanceManager;
@@ -62,7 +62,7 @@ public class TpsCommand extends Command {
                 return;
             }
             double tickMs = monitor.getTickTime();
-            int tpsSetting = ServerFlag.SERVER_TICKS_PER_SECOND;
+            int tpsSetting = ServerProperties.SERVER_TICKS_PER_SECOND.get(); // ServerFlag.SERVER_TICKS_PER_SECOND;
             int maxTickMs = MinecraftServer.TICK_MS;
 
             int tps = (int) floor(1000 / tickMs);

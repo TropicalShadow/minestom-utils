@@ -58,7 +58,7 @@ public class NukeTNT extends LivingEntity {
         boolean found = false;
         while (blockIterator.hasNext() && !found) {
             Point blockPoint = blockIterator.next();
-            if (!instance.getBlock(blockPoint).isAir()) {
+            if (!instance.getBlock(blockPoint).air()) {
                 found = true;
                 nukeCenter = blockPoint.asVec();
             }

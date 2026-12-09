@@ -18,6 +18,7 @@ import fr.ghostrider584.axiom.AxiomMinestom;
 import net.kyori.adventure.text.Component;
 import net.minestom.server.Auth;
 import net.minestom.server.MinecraftServer;
+import net.minestom.server.adventure.MinestomAdventure;
 import net.minestom.server.adventure.audience.PacketGroupingAudience;
 import net.minestom.server.coordinate.Area;
 import net.minestom.server.coordinate.Pos;
@@ -53,6 +54,7 @@ public final class TestServer {
         } catch (NoClassDefFoundError e) {
             log.error("LuckPerms failed to initialize, permissions will fallback to default", e);
         }
+        MinestomAdventure.setDefaultLocale(Locale.ENGLISH);
         LangUtils.registerLang("demo", "demo.demo", Locale.ENGLISH);
 
         InstanceContainer container = new DummyInstance();

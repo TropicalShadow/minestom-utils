@@ -1,6 +1,6 @@
 package club.tesseract.minestom.utils.misc.lang;
 
-
+import net.minestom.server.property.ServerProperties;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.identity.Identity;
 import net.kyori.adventure.key.Key;
@@ -34,7 +34,7 @@ public final class LangUtils {
      * {@link Component#translatable} components are rendered server-side before being sent to clients.
      */
     public static void registerLang(@Subst("gamemode") String namespace, String baseBundlePath, Locale... supportedLocales) {
-        System.setProperty("minestom.automatic-component-translation", "true"); // @see ServerFlag.AUTOMATIC_COMPONENT_TRANSLATION
+        ServerProperties.AUTOMATIC_COMPONENT_TRANSLATION.set(true); // @see ServerFlag.AUTOMATIC_COMPONENT_TRANSLATION
         String resourcePath = baseBundlePath.replace('.', '/') + ".properties";
         if (LangUtils.class.getClassLoader().getResource(resourcePath) == null) {
             LOGGER.warn("WARNING: Resource not found: {}", resourcePath);
