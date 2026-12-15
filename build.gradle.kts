@@ -12,8 +12,6 @@ repositories {
     maven("https://repo.tesseract.club/releases")
     maven("https://repo.smolder.fr/public/") // axiom-minestom
 
-    maven("https://repo.lucko.me/") // spark-common
-    maven("https://oss.sonatype.org/content/repositories/snapshots/") // spark-common's dependencies
     maven("https://repo.hypera.dev/snapshots/") // last resort: luckperms (minestom) & Spark now live on repo.tesseract.club; keep it last, a Gradle build fails if an earlier repo errors
 }
 
@@ -32,12 +30,6 @@ dependencies {
     api(libs.sponge.configurate.hocon)
     /* End of Luckperms */
 
-    /* Spark */
-    api(libs.minestom.spark) {
-        exclude(group = "me.lucko", module = "bytesocks-java-client")
-    }
-    api(libs.bytesocks.java.client)
-    /* End of Spark */
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
@@ -50,12 +42,6 @@ dependencies {
     testImplementation(libs.luckperms)
 
 
-    /* Spark */
-    testImplementation(libs.minestom.spark){
-        exclude(group = "me.lucko", module = "bytesocks-java-client")
-    }
-    testImplementation(libs.bytesocks.java.client)
-    /* End of Spark */
 
     /* Luckperms */
     testImplementation(libs.luckperms)

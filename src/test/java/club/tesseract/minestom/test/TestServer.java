@@ -8,7 +8,6 @@ import club.tesseract.minestom.utils.entity.npc.MannequinNPC;
 import club.tesseract.minestom.utils.entity.npc.NPC;
 import club.tesseract.minestom.utils.entity.player.MinestomPlayer;
 import club.tesseract.minestom.utils.instance.dimension.FullBrightDimension;
-import club.tesseract.minestom.utils.metrics.SparkManager;
 import club.tesseract.minestom.utils.misc.lang.LangUtils;
 import club.tesseract.minestom.utils.misc.lang.MiniMessageHelper;
 import club.tesseract.minestom.utils.permission.PermissionHolder;
@@ -46,7 +45,6 @@ public final class TestServer {
         FullBrightDimension.getInstance();
         CommandRegistry.registerAll();
         AxiomMinestom.initialize();
-        final SparkManager spark = new SparkManager();
         try {
             final LuckpermsPermission perms = new LuckpermsPermission();
             MinecraftServer.getSchedulerManager().buildShutdownTask(perms::shutdown);
@@ -108,9 +106,7 @@ public final class TestServer {
         } else {
             MinestomPlayer.register();
         }
-        spark.enable();
 
-        MinecraftServer.getSchedulerManager().buildShutdownTask(spark::shutdown);
         server.start("0.0.0.0", 25565);
     }
 
