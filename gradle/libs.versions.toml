@@ -1,6 +1,6 @@
 [versions]
 lombok = "1.18.48"
-minestom = "2026.12.08a-26.4"
+minestom = "2026.12.17a-26.4.1"
 slf4j = "2.0.20"
 logback = "1.6.8"
 luckperms = "5.5+26.4-SNAPSHOT"
