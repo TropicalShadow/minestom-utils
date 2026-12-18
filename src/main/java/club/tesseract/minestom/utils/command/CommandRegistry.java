@@ -14,6 +14,8 @@ public final class CommandRegistry {
     private static final Map<CommandCategory, List<Command>> commands = new EnumMap<>(CommandCategory.class);
     private static final List<Command> registeredCommands = new ArrayList<>();
     private static boolean initialized = false;
+    private static Runnable gracefulStop;
+    private static Runnable immediateStop;
 
     private CommandRegistry() {}
 
@@ -30,7 +32,10 @@ public final class CommandRegistry {
 
         // Register all commands with metadata
         registerCommand(new StatsCommand());
-        registerCommand(new StopCommand());
+        registerCommand(gracefulStop == null && immediateStop == null
+                ? new StopCommand()
+                : new StopCommand(Objects.requireNonNullElseGet(gracefulStop, CommandRegistry::directStop),
+                        Objects.requireNonNullElseGet(immediateStop, CommandRegistry::directStop)));
         registerCommand(new SudoCommand());
         registerCommand(new TpsCommand());
         registerCommand(new TeleportCommand());
@@ -48,6 +53,17 @@ public final class CommandRegistry {
 
         initialized = true;
         LOGGER.info("Command registry initialized with {} commands", registeredCommands.size());
+    }
+
+    /** Configures the {@code /stop} actions before command initialization. */
+    public static void configureStopActions(Runnable graceful, Runnable immediate) {
+        if (initialized) throw new IllegalStateException("Stop actions must be configured before command initialization");
+        gracefulStop = Objects.requireNonNull(graceful, "graceful");
+        immediateStop = Objects.requireNonNull(immediate, "immediate");
+    }
+
+    private static Runnable directStop() {
+        return () -> Thread.startVirtualThread(MinecraftServer::stopCleanly);
     }
 
     /**
@@ -174,6 +190,8 @@ public final class CommandRegistry {
         commands.clear();
         registeredCommands.clear();
         initialized = false;
+        gracefulStop = null;
+        immediateStop = null;
         LOGGER.info("Command registry reset");
     }
 }
