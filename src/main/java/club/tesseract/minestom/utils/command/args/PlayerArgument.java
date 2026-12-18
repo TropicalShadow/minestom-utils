@@ -1,5 +1,6 @@
 package club.tesseract.minestom.utils.command.args;
 
+import club.tesseract.minestom.utils.command.suggestion.Suggestions;
 import net.minestom.server.command.CommandSender;
 import net.minestom.server.command.builder.CommandContext;
 import net.minestom.server.command.builder.arguments.minecraft.ArgumentEntity;
@@ -21,6 +22,7 @@ public class PlayerArgument extends ArgumentEntity {
         super(id);
 
         onlyPlayers(true);
+        Suggestions.onlinePlayers(this);
         singleEntity(singleEntity);
     }
 

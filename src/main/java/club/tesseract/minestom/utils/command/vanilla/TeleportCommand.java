@@ -1,5 +1,6 @@
 package club.tesseract.minestom.utils.command.vanilla;
 
+import club.tesseract.minestom.utils.command.suggestion.Suggestions;
 import club.tesseract.minestom.utils.command.CommandCategory;
 import club.tesseract.minestom.utils.command.CommandMetadata;
 import club.tesseract.minestom.utils.command.condition.ExtraConditions;
@@ -28,8 +29,8 @@ import java.util.Locale;
 )
 public class TeleportCommand extends Command {
 
-    ArgumentEntity targetArgument = ArgumentType.Entity("targets").singleEntity(false);
-    ArgumentEntity destinationArgument = ArgumentType.Entity("destination").singleEntity(true);
+    ArgumentEntity targetArgument = Suggestions.onlinePlayers(ArgumentType.Entity("targets").singleEntity(false));
+    ArgumentEntity destinationArgument = Suggestions.onlinePlayers(ArgumentType.Entity("destination").singleEntity(true));
 
     ArgumentRelativeVec2 viewArgument = ArgumentType.RelativeVec2("view");
     ArgumentRelativeVec3 locationArgument = ArgumentType.RelativeVec3("relativeVec3");

@@ -3,6 +3,7 @@ package club.tesseract.minestom.utils.command.vanilla;
 import club.tesseract.minestom.utils.command.CommandCategory;
 import club.tesseract.minestom.utils.command.CommandMetadata;
 import club.tesseract.minestom.utils.command.condition.ExtraConditions;
+import club.tesseract.minestom.utils.command.suggestion.Suggestions;
 import net.kyori.adventure.text.Component;
 import club.tesseract.minestom.utils.misc.Palette;
 import net.minestom.server.MinecraftServer;
@@ -122,10 +123,10 @@ public class GameModeCommand extends Command {
 
             EntityFinder defaultEntityFinder = new EntityFinder();
             defaultEntityFinder.setTargetSelector(EntityFinder.TargetSelector.SELF);
-            var playerArgument = ArgumentType
+            var playerArgument = Suggestions.onlinePlayers(ArgumentType
                     .Entity("player")
-                    .onlyPlayers(true)
-                    .setDefaultValue(defaultEntityFinder);
+                    .onlyPlayers(true));
+            playerArgument.setDefaultValue(defaultEntityFinder);
 
             Component failedSelf = Component.translatable("debug.creative_spectator.error").color(Palette.MUTED.color());
 

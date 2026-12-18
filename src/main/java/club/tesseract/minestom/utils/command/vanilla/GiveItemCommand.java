@@ -1,5 +1,6 @@
 package club.tesseract.minestom.utils.command.vanilla;
 
+import club.tesseract.minestom.utils.command.suggestion.Suggestions;
 import club.tesseract.minestom.utils.command.CommandCategory;
 import club.tesseract.minestom.utils.command.CommandMetadata;
 import club.tesseract.minestom.utils.command.condition.ExtraConditions;
@@ -31,7 +32,7 @@ import java.util.List;
 public class GiveItemCommand extends Command {
 
 
-    private static final ArgumentEntity TARGETS_ARGUMENT = ArgumentType.Entity("targets").onlyPlayers(false).singleEntity(false);
+    private static final ArgumentEntity TARGETS_ARGUMENT = Suggestions.onlinePlayers(ArgumentType.Entity("targets").onlyPlayers(false).singleEntity(false));
     private static final ArgumentItemStack ITEM_MATERIAL_ARGUMENT = ArgumentType.ItemStack("item");
     private static final ArgumentInteger COUNT_ARGUMENT = ArgumentType.Integer("count");
 

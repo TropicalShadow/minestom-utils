@@ -1,20 +1,17 @@
 package club.tesseract.minestom.utils.command.args;
 
+import club.tesseract.minestom.utils.command.suggestion.Suggestions;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.key.KeyPattern;
-import net.kyori.adventure.text.Component;
 import net.minestom.server.command.ArgumentParserType;
 import net.minestom.server.command.builder.arguments.minecraft.registry.ArgumentRegistry;
-import net.minestom.server.command.builder.suggestion.SuggestionEntry;
 import net.minestom.server.sound.SoundEvent;
 import org.intellij.lang.annotations.RegExp;
 import org.intellij.lang.annotations.Subst;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 public class ArgumentSound extends ArgumentRegistry<SoundEvent> {
 
@@ -27,55 +24,12 @@ public class ArgumentSound extends ArgumentRegistry<SoundEvent> {
 
     public ArgumentSound(@NotNull String id) {
         super(id);
-        setSuggestionCallback((commandSender, commandContext, suggestion) ->{
-            String nullByte = "\u0000";
-            String rawInput = commandContext.getInput();
-            String commandName = commandContext.getCommandName();
-            String rawKey = rawInput.replaceFirst("^" + commandName + " ", "").replace(nullByte, "").strip();
-            Stream<? extends SoundEvent> filteredStreamOfKeys;
-            boolean isBlank = rawKey.isBlank();
-            if(isBlank){
-                filteredStreamOfKeys = SoundEvent.values().stream();
-            }else {
-                filteredStreamOfKeys = SoundEvent.values().stream().filter(entry -> entry.key().value().startsWith(rawKey.replaceFirst("^minecraft:", "")));
+        // Full ids, as vanilla: Suggestions.matches also tries the part after ':' and '.', so "mule" finds
+        // minecraft:entity.mule.eat. Reading the range rather than the whole input works in any argument position.
+        setSuggestionCallback((sender, context, suggestion) -> {
+            for (SoundEvent sound : SoundEvent.values()) {
+                Suggestions.add(suggestion, sound.key().asString());
             }
-
-            boolean startsWithMinecraft = rawKey.startsWith("minecraft:");
-
-            List<? extends SoundEvent> soundEvents = filteredStreamOfKeys.toList();
-            if(soundEvents.isEmpty()){
-                SoundEvent.values().stream()
-                        .filter(entry -> entry.key().value().contains(rawKey.replaceFirst("^minecraft:", "")))
-                        .forEach(soundEvent -> {
-                            SuggestionEntry suggestionEntry;
-                            if(!startsWithMinecraft){
-                                if(soundEvent.key().namespace().equalsIgnoreCase("minecraft")){
-                                    suggestionEntry = new SuggestionEntry(soundEvent.key().value(), Component.text(soundEvent.key().asString()));
-                                }else{
-                                    suggestionEntry = new SuggestionEntry(soundEvent.key().asString(), Component.text(soundEvent.key().asString()));
-                                }
-                            }else{
-                                suggestionEntry = new SuggestionEntry(soundEvent.key().asString(), Component.text(soundEvent.key().asString()));
-                            }
-                            suggestion.addEntry(suggestionEntry);
-                        });
-                return;
-            }
-
-            soundEvents.forEach(entry ->{
-                String keyString = entry.key().asString();
-                SuggestionEntry suggestionEntry;
-                if(!startsWithMinecraft){
-                    if(entry.key().namespace().equalsIgnoreCase("minecraft")){
-                        suggestionEntry = new SuggestionEntry(entry.key().value(), Component.text(keyString));
-                    }else{
-                        suggestionEntry = new SuggestionEntry(entry.key().asString(), Component.text(keyString));
-                    }
-                }else{
-                    suggestionEntry = new SuggestionEntry(entry.key().asString(), Component.text(keyString));
-                }
-                suggestion.addEntry(suggestionEntry);
-            });
         });
     }
 

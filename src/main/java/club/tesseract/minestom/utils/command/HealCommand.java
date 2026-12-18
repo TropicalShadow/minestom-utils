@@ -1,5 +1,6 @@
 package club.tesseract.minestom.utils.command;
 
+import club.tesseract.minestom.utils.command.suggestion.Suggestions;
 import club.tesseract.minestom.utils.command.condition.ExtraConditions;
 import net.kyori.adventure.text.Component;
 import club.tesseract.minestom.utils.misc.Palette;
@@ -19,7 +20,7 @@ import java.util.List;
 )
 public class HealCommand extends Command {
 
-    private static final ArgumentEntity ENTITY_ARGUMENT = ArgumentType.Entity("targets").onlyPlayers(false).singleEntity(false);
+    private static final ArgumentEntity ENTITY_ARGUMENT = Suggestions.onlinePlayers(ArgumentType.Entity("targets").onlyPlayers(false).singleEntity(false));
 
     public HealCommand() {
         super("heal");

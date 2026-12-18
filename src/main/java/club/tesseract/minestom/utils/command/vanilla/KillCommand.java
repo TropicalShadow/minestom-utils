@@ -1,5 +1,6 @@
 package club.tesseract.minestom.utils.command.vanilla;
 
+import club.tesseract.minestom.utils.command.suggestion.Suggestions;
 import club.tesseract.minestom.utils.command.CommandCategory;
 import club.tesseract.minestom.utils.command.CommandMetadata;
 import club.tesseract.minestom.utils.command.condition.ExtraConditions;
@@ -21,7 +22,7 @@ import java.util.List;
 )
 public class KillCommand extends Command {
 
-    private static final ArgumentEntity TARGET_ARGUMENT = ArgumentType.Entity("target").onlyPlayers(false).singleEntity(false);
+    private static final ArgumentEntity TARGET_ARGUMENT = Suggestions.onlinePlayers(ArgumentType.Entity("target").onlyPlayers(false).singleEntity(false));
     public static final Tag<Boolean> KILLABLE_TAG = Tag.Boolean("killable").defaultValue(true);
 
     public KillCommand() {
