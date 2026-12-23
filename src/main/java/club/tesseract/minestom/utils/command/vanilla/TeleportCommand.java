@@ -29,6 +29,8 @@ import java.util.Locale;
 )
 public class TeleportCommand extends Command {
 
+    // Also the destination of "/tp <player>": the client keeps one pending server request, so a second ask_server
+    // argument in the first position would cancel this one's and leave the player without suggestions.
     ArgumentEntity targetArgument = Suggestions.onlinePlayers(ArgumentType.Entity("targets").singleEntity(false));
     ArgumentEntity destinationArgument = Suggestions.onlinePlayers(ArgumentType.Entity("destination").singleEntity(true));
 
@@ -50,10 +52,13 @@ public class TeleportCommand extends Command {
                 return;
             }
 
-            EntityFinder destination = context.get(destinationArgument);
-            List<Entity> found = destination.find(sender);
+            List<Entity> found = context.get(targetArgument).find(sender);
             if (found.isEmpty()) {
                 sender.sendMessage(Component.translatable("commands.teleport.invalidPosition").color(Palette.ERROR.color()));
+                return;
+            }
+            if (found.size() > 1) {
+                sender.sendMessage(Component.translatable("argument.entity.toomany").color(Palette.ERROR.color()));
                 return;
             }
 
@@ -69,7 +74,7 @@ public class TeleportCommand extends Command {
             Component entityName = getNameForEntity(entity);
             Component destinationName = getNameForEntity(dest);
             sender.sendMessage(Component.translatable("commands.teleport.success.entity.single", entityName, destinationName));
-        }, destinationArgument);
+        }, targetArgument);
 
         // sender -> relative location + view
         addSyntax((sender, context) -> {

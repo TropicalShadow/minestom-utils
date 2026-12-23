@@ -7,8 +7,10 @@ import club.tesseract.minestom.utils.command.suggestion.Suggestions;
 import net.kyori.adventure.text.Component;
 import club.tesseract.minestom.utils.misc.Palette;
 import net.minestom.server.MinecraftServer;
+import net.minestom.server.command.CommandSender;
 import net.minestom.server.command.builder.Command;
 import net.minestom.server.command.builder.arguments.ArgumentType;
+import net.minestom.server.command.builder.arguments.minecraft.ArgumentEntity;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
@@ -86,6 +88,64 @@ public class GameModeCommand extends Command {
                     player.sendMessage(failedSelf);
                 }
             });
+
+            var playerArgument = playerArgument();
+            addSyntax((sender, context) -> changeGameMode(sender, context.get(playerArgument), gameMode), playerArgument);
+        }
+    }
+
+    private static ArgumentEntity playerArgument() {
+        return Suggestions.onlinePlayers(ArgumentType.Entity("player").onlyPlayers(true));
+    }
+
+    private static void changeGameMode(CommandSender sender, EntityFinder playerFinder, GameMode gameMode) {
+        Component failedSelf = Component.translatable("debug.creative_spectator.error").color(Palette.MUTED.color());
+        List<Entity> entities = playerFinder.find(sender);
+        if (entities.isEmpty()) {
+            sender.sendMessage(Component.translatable("argument.entity.notfound.player").color(Palette.ERROR.color()));
+            return;
+        }
+
+        Component gameModeComponent = Component.translatable("gameMode.%s".formatted(gameMode.name().toLowerCase(Locale.ROOT))).color(Palette.TEXT.color());
+        Component successSelf = Component.translatable("commands.gamemode.success.self", gameModeComponent).color(Palette.MUTED.color());
+        boolean collectiveSenderReply = entities.size() > 1;
+        AtomicInteger successfullyChanges = new AtomicInteger(0);
+        entities.forEach(entity -> {
+            if (!(entity instanceof Player player)) return;
+
+            if(player.setGameMode(gameMode)){
+                if (entity == sender) {
+                    sender.sendMessage(successSelf);
+                } else {
+                    player.sendMessage(
+                            Component.translatable("gameMode.changed")
+                                    .arguments(gameModeComponent)
+                                    .color(Palette.MUTED.color())
+                    );
+
+                    if(!collectiveSenderReply) {
+                        sender.sendMessage(Component.translatable(
+                                "commands.gamemode.success.other",
+                                Objects.requireNonNullElse(
+                                        player.getDisplayName(),
+                                        player.getName()
+                                ),
+                                gameModeComponent));
+                    }
+                }
+                successfullyChanges.incrementAndGet();
+            }else {
+                if(entity == sender) {
+                    sender.sendMessage(failedSelf);
+                }
+            }
+        });
+        if(collectiveSenderReply){
+            sender.sendMessage(Component.translatable(
+                    "commands.gamemode.success.other",
+                    Component.text(successfullyChanges.get()).append(Component.translatable("entity.minecraft.player")),
+                    gameModeComponent
+            ));
         }
     }
 
@@ -123,60 +183,10 @@ public class GameModeCommand extends Command {
 
             EntityFinder defaultEntityFinder = new EntityFinder();
             defaultEntityFinder.setTargetSelector(EntityFinder.TargetSelector.SELF);
-            var playerArgument = Suggestions.onlinePlayers(ArgumentType
-                    .Entity("player")
-                    .onlyPlayers(true));
+            var playerArgument = playerArgument();
             playerArgument.setDefaultValue(defaultEntityFinder);
 
-            Component failedSelf = Component.translatable("debug.creative_spectator.error").color(Palette.MUTED.color());
-
-            addSyntax((sender, context) -> {
-                EntityFinder playerFinder = context.get(playerArgument);
-                List<Entity> entities = playerFinder.find(sender);
-
-                Component gameModeComponent = Component.translatable("gameMode.%s".formatted(getName())).color(Palette.TEXT.color());
-                Component successSelf = Component.translatable("commands.gamemode.success.self", gameModeComponent).color(Palette.MUTED.color());
-                boolean collectiveSenderReply = entities.size() > 1;
-                AtomicInteger successfullyChanges = new AtomicInteger(0);
-                entities.forEach(entity -> {
-                    if (!(entity instanceof Player player)) return;
-
-                    if(player.setGameMode(gameMode)){
-                        if (entity == sender) {
-                            sender.sendMessage(successSelf);
-                        } else {
-                            player.sendMessage(
-                                    Component.translatable("gameMode.changed")
-                                            .arguments(gameModeComponent)
-                                            .color(Palette.MUTED.color())
-                            );
-
-                            if(!collectiveSenderReply) {
-                                sender.sendMessage(Component.translatable(
-                                        "commands.gamemode.success.other",
-                                        Objects.requireNonNullElse(
-                                                player.getDisplayName(),
-                                                player.getName()
-                                        ),
-                                        gameModeComponent));
-                            }
-                        }
-                        successfullyChanges.incrementAndGet();
-                    }else {
-                        if(entity == sender) {
-                            sender.sendMessage(failedSelf);
-                        }
-                    }
-                });
-                if(collectiveSenderReply){
-                    sender.sendMessage(Component.translatable(
-                            "commands.gamemode.success.other",
-                            Component.text(successfullyChanges.get()).append(Component.translatable("entity.minecraft.player")),
-                            gameModeComponent
-                    ));
-                }
-            }, playerArgument);
-
+            addSyntax((sender, context) -> changeGameMode(sender, context.get(playerArgument), gameMode), playerArgument);
         }
 
     }
