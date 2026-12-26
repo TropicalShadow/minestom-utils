@@ -12,9 +12,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ForkJoinPool;
 
 public class DefaultPermissionHolder implements PermissionHolder {
 
@@ -22,9 +20,10 @@ public class DefaultPermissionHolder implements PermissionHolder {
 
     private final PermissionNode root = new PermissionNode();
 
-    private final Set<String> groupIds = ConcurrentHashMap.newKeySet();
-    private final ExecutorService executor =
-            Executors.newSingleThreadExecutor(r -> new Thread(r, "perm-recalc"));
+    // Mutations and snapshot construction share this holder's monitor.
+    private final Set<String> groupIds = new HashSet<>();
+    private boolean scheduled;
+    private boolean dirty;
     private volatile PermissionCache cache = new PermissionCache();
 
     public DefaultPermissionHolder(Player player) {
@@ -42,22 +41,22 @@ public class DefaultPermissionHolder implements PermissionHolder {
     }
 
     @Override
-    public @NotNull CompletableFuture<SetPermissionResult> setPermission(String permission, Boolean value) {
+    public synchronized @NotNull CompletableFuture<SetPermissionResult> setPermission(String permission, Boolean value) {
         // TODO - correctly handle null value as unset permission node, remove from tree
         TriState state =
                 Boolean.TRUE.equals(value) ? TriState.TRUE :
                         Boolean.FALSE.equals(value) ? TriState.FALSE :
                         TriState.DEFAULT;
 
-        String normalized = permission.toLowerCase();
+        String normalized = permission.toLowerCase(Locale.ROOT);
         if (normalized.startsWith("group.")) {
             String groupId = normalized.substring("group.".length());
             PermissionGroup group = PermissionGroupRegistry.get(groupId);
             if (group != null) {
                 if (state == TriState.TRUE) {
-                    groupIds.add(group.getId().toLowerCase());
+                    groupIds.add(group.getId().toLowerCase(Locale.ROOT));
                 } else {
-                    groupIds.remove(group.getId().toLowerCase());
+                    groupIds.remove(group.getId().toLowerCase(Locale.ROOT));
                 }
                 recalcAsync();
                 return CompletableFuture.completedFuture(new SetPermissionResult(true, null, group));
@@ -85,7 +84,7 @@ public class DefaultPermissionHolder implements PermissionHolder {
 
     @Override
     public TriState hasPermission(String permission) {
-        String normalized = permission.toLowerCase();
+        String normalized = permission.toLowerCase(Locale.ROOT);
         Map<String, TriState> perms = cache.permissions;
 
         // Direct match first
@@ -94,21 +93,10 @@ public class DefaultPermissionHolder implements PermissionHolder {
             return direct;
         }
 
-        // Check wildcard parents: command.test.foo -> command.test.* -> command.* -> *
-        String[] parts = normalized.split("\\.");
-        for (int i = parts.length - 1; i >= 0; i--) {
-            StringBuilder wildcard = new StringBuilder();
-            for (int j = 0; j < i; j++) {
-                if (j > 0) wildcard.append(".");
-                wildcard.append(parts[j]);
-            }
-            if (wildcard.length() > 0) wildcard.append(".");
-            wildcard.append("*");
-
-            TriState wildcardResult = perms.get(wildcard.toString());
-            if (wildcardResult != null && wildcardResult != TriState.DEFAULT) {
-                return wildcardResult;
-            }
+        if (perms.isEmpty()) return TriState.DEFAULT;
+        for (int dot = normalized.lastIndexOf('.'); dot >= 0; dot = normalized.lastIndexOf('.', dot - 1)) {
+            TriState parent = perms.get(normalized.substring(0, dot + 1).concat("*"));
+            if (parent != null && parent != TriState.DEFAULT) return parent;
         }
 
         // Check global wildcard
@@ -122,11 +110,28 @@ public class DefaultPermissionHolder implements PermissionHolder {
 
 
     private void recalcAsync() {
-        executor.submit(this::recalculate);
+        dirty = true;
+        if (scheduled) return;
+        scheduled = true;
+        ForkJoinPool.commonPool().execute(this::recalculate);
     }
 
     private void recalculate() {
+        try {
+            synchronized (this) {
+                dirty = false;
+                rebuildCache();
+            }
+            MinecraftServer.getGlobalEventHandler().call(new PlayerPermissionsRecalculateEvent(player));
+        } finally {
+            synchronized (this) {
+                scheduled = false;
+                if (dirty) recalcAsync();
+            }
+        }
+    }
 
+    private void rebuildCache() {
         PermissionCache newCache = new PermissionCache();
 
         flattenTree(root, "", newCache.permissions);
@@ -142,11 +147,7 @@ public class DefaultPermissionHolder implements PermissionHolder {
         newCache.suffix = resolveMeta("suffix");
 
         this.cache = newCache;
-
-        MinecraftServer.getGlobalEventHandler()
-                .call(new PlayerPermissionsRecalculateEvent(player));
     }
-
 
     private List<PermissionGroup> collectAllGroups(List<PermissionGroup> topGroups) {
         Set<String> visited = new HashSet<>();

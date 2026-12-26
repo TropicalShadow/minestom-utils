@@ -5,7 +5,7 @@ import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import net.hollowcube.polar.PolarWorldAccess;
 import net.minestom.server.event.instance.InstanceRegisterEvent;
-import net.minestom.server.event.instance.InstanceUnregisterEvent;
+import net.minestom.server.event.EventListener;
 import net.minestom.server.instance.Chunk;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.network.NetworkBuffer;
@@ -14,14 +14,15 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 
 @Slf4j
 public class PolarPaperWorldAccess implements PolarWorldAccess {
 
     private static final byte CURRENT_FEATURE_VERSION = 2;
-    private final List<EntityData> entities = new ArrayList<>();
+    private final Map<Instance, List<EntityData>> pending = new WeakHashMap<>();
     @Setter
     private EntityCreator entityCreator;
 
@@ -43,24 +44,38 @@ public class PolarPaperWorldAccess implements PolarWorldAccess {
         }
 
         List<EntityData> entities = readEntities(userData);
-        final Instance instance = chunk.getInstance();
-        if (instance.isRegistered()) {
-            instance.scheduleNextTick(registerEntities(entities));
-            return;
+        if (entities.isEmpty()) return;
+        Instance instance = chunk.getInstance();
+        synchronized (pending) {
+            List<EntityData> batch = pending.get(instance);
+            if (batch != null) {
+                batch.addAll(entities);
+                return;
+            }
+            pending.put(instance, entities);
         }
-        instance.eventNode().addListener(InstanceRegisterEvent.class, event -> {
-                    event.getInstance().scheduleNextTick(registerEntities(entities));
-                })
-                .addListener(InstanceUnregisterEvent.class, _ -> this.entities.clear());
+        if (!instance.isRegistered()) {
+            var listener = EventListener.builder(InstanceRegisterEvent.class)
+                    .expireCount(1)
+                    .handler(event -> scheduleBatch(event.getInstance()))
+                    .build();
+            instance.eventNode().addListener(listener);
+            // Registration can race listener installation.
+            if (!instance.isRegistered()) return;
+            instance.eventNode().removeListener(listener);
+        }
+        scheduleBatch(instance);
     }
 
-    Consumer<Instance> registerEntities(List<EntityData> entities) {
-        return instance -> {
-            for (EntityData data : entities) {
-                entityCreator.apply(instance, data);
+    private void scheduleBatch(Instance instance) {
+        instance.scheduleNextTick(world -> {
+            List<EntityData> batch;
+            synchronized (pending) {
+                batch = pending.remove(world);
             }
-            this.entities.addAll(entities);
-        };
+            if (batch == null) return;
+            for (EntityData data : batch) entityCreator.apply(world, data);
+        });
     }
 
     List<EntityData> readEntities(NetworkBuffer userData) {
